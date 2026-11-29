@@ -52,6 +52,7 @@ class AceStepProvider(MusicProvider):
 
     name = "acestep"
     model = "ace-step-1.5"
+    sample_rate = 48000  # ACE-Step renders at 48 kHz
 
     def preflight(self):
         try:
@@ -66,8 +67,12 @@ class AceStepProvider(MusicProvider):
         self.preflight()
         from acestep.pipeline_ace_step import ACEStepPipeline
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-        pipe = ACEStepPipeline()
-        pipe(prompt=prompt, audio_duration=float(seconds),
+        # Auto-downloads the checkpoint on first run; auto-selects MPS on Apple
+        # Silicon. cpu_offload keeps the 3.5B weights in system RAM and streams
+        # to the accelerator — essential on unified-memory Macs (float32 on MPS
+        # would otherwise OOM). lyrics="[inst]" -> instrumental (no vocals).
+        pipe = ACEStepPipeline(cpu_offload=True)
+        pipe(prompt=prompt, lyrics="[inst]", audio_duration=float(seconds),
              save_path=str(out_path), format="wav")
         return duration_seconds(out_path)
 

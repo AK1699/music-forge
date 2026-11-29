@@ -6,9 +6,14 @@
     {
       "id": "generate-music",
       "type": "exec",
-      "command": "python3 -m musicforge run",
-      "reads": ["reports/image-package.json", "reports/package.json"],
-      "writes": ["reports/music-package.json"],
+      "command": "./vf run",
+      "reads": [
+        "reports/image-package.json",
+        "reports/package.json"
+      ],
+      "writes": [
+        "reports/music-package.json"
+      ],
       "schema": "music-package.schema.json"
     }
   ]

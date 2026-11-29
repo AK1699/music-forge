@@ -1,0 +1,9 @@
+#!/bin/sh
+# music-forge launcher: prefer the local 3.12 .venv (real engine) when present,
+# else fall back to system python3 (mock). The orchestrator invokes this.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -x "$DIR/.venv/bin/python" ]; then
+  exec "$DIR/.venv/bin/python" -m musicforge "$@"
+else
+  exec python3 -m musicforge "$@"
+fi
