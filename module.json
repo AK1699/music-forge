@@ -1,0 +1,15 @@
+{
+  "name": "music-forge",
+  "version": "0.1.0",
+  "description": "Score synthesis: derives a mood brief from the Story Forge package, composes one continuous track sized to the full runtime, writes the music package for video-forge. Open-source ACE-Step behind a provider abstraction; mock provider runs offline.",
+  "stages": [
+    {
+      "id": "generate-music",
+      "type": "exec",
+      "command": "python3 -m musicforge run",
+      "reads": ["reports/image-package.json", "reports/package.json"],
+      "writes": ["reports/music-package.json"],
+      "schema": "music-package.schema.json"
+    }
+  ]
+}
