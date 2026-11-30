@@ -77,7 +77,48 @@ class AceStepProvider(MusicProvider):
         return duration_seconds(out_path)
 
 
-_REGISTRY = {"mock": MockMusicProvider, "acestep": AceStepProvider}
+class MusicGenProvider(MusicProvider):
+    """MusicGen (Meta) via mlx-audiocraft — the native Apple-Silicon MLX port
+    (plain audiocraft is broken on MPS). Runs offline once weights are cached.
+
+    LICENCE: MusicGen weights are CC-BY-NC-4.0 — non-commercial use only. Fine
+    for internal/experimental scores; not for commercially distributed output.
+
+    MusicGen's attention window is 30 s; longer durations are produced by the
+    library's own sliding-window continuation (extend_stride), so a 60 s score
+    takes noticeably longer than real time but needs no extra handling here.
+    """
+
+    name = "musicgen"
+    model = "facebook/musicgen-small"
+    sample_rate = 32000  # MusicGen renders at 32 kHz
+
+    def preflight(self):
+        try:
+            import mlx_audiocraft  # noqa: F401
+        except ImportError as e:
+            raise CapabilityGap(
+                "mlx-audiocraft not installed — `pip install mlx-audiocraft` in "
+                f"music-forge/.venv (missing: {e.name}). Or use --provider mock."
+            )
+
+    def compose(self, prompt, seconds, out_path):
+        self.preflight()
+        from mlx_audiocraft import MusicGen
+        from mlx_audiocraft.utils import audio_write
+        out_path = Path(out_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        model = MusicGen.get_pretrained(self.model)
+        model.set_generation_params(duration=max(1.0, float(seconds)))
+        wav = model.generate([prompt])  # [B, C, T] mlx array
+        # audio_write takes a path WITHOUT extension and appends the format.
+        audio_write(str(out_path.with_suffix("")), wav[0], self.sample_rate,
+                    format="wav")
+        return duration_seconds(out_path)
+
+
+_REGISTRY = {"mock": MockMusicProvider, "acestep": AceStepProvider,
+             "musicgen": MusicGenProvider}
 
 
 def get_provider(name):
